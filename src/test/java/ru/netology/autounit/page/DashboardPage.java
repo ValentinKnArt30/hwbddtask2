@@ -1,26 +1,23 @@
 package ru.netology.autounit.page;
 
+import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
-import ru.netology.autounit.data.DataHelper;
 
-import static com.codeborne.selenide.Condition.attribute;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$$;
 
 public class DashboardPage {
 
-    public int getCardBalance(DataHelper.CardInfo cardInfo) {
-        SelenideElement card = $$(".list__item div")
-                .findBy(attribute("data-test-id", cardInfo.getId()))
-                .shouldBe(visible);
+    private ElementsCollection cards = $$(".list__item div");
+
+    public int getCardBalanceByIndex(int cardIndex) {
+        SelenideElement card = cards.get(cardIndex - 1).shouldBe(visible);
         String text = card.getText();
         return extractBalance(text);
     }
 
-    public TransferPage selectCardToTopUp(DataHelper.CardInfo cardInfo) {
-        SelenideElement card = $$(".list__item div")
-                .findBy(attribute("data-test-id", cardInfo.getId()))
-                .shouldBe(visible);
+    public TransferPage selectCardToTopUpByIndex(int cardIndex) {
+        SelenideElement card = cards.get(cardIndex - 1).shouldBe(visible);
         card.$("[data-test-id=action-deposit]").click();
         return new TransferPage();
     }

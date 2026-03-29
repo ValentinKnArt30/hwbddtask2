@@ -16,8 +16,6 @@ public class MoneyTransferSteps {
 
     private DashboardPage dashboard;
     private DataHelper.AuthInfo authInfo;
-    private DataHelper.CardInfo firstCard;
-    private DataHelper.CardInfo secondCard;
 
     @Дано("пользователь залогинен с именем {string} и паролем {string}")
     public void login(String username, String password) {
@@ -26,32 +24,29 @@ public class MoneyTransferSteps {
         LoginPage loginPage = new LoginPage();
         VerificationPage verificationPage = loginPage.validLogin(authInfo);
         dashboard = verificationPage.validVerify(DataHelper.getVerificationCodeFor(authInfo));
-
-        firstCard = DataHelper.getFirstCard();
-        secondCard = DataHelper.getSecondCard();
     }
 
     @Когда("пользователь переводит {int} рублей с карты с номером {string} на свою {int} карту с главной страницы")
     public void transferMoney(int amount, String fromCardNumber, int toCardIndex) {
-        DataHelper.CardInfo fromCard;
-        if (fromCardNumber.equals(firstCard.getNumber())) {
-            fromCard = firstCard;
-        } else if (fromCardNumber.equals(secondCard.getNumber())) {
-            fromCard = secondCard;
-        } else {
-            throw new IllegalArgumentException("Неизвестная карта отправителя: " + fromCardNumber);
+        DataHelper.CardInfo fromCard = null;
+        for (int i = 0; i < 2; i++) {
+            DataHelper.CardInfo card = (i == 0)
+                    ? DataHelper.getFirstCard()
+                    : DataHelper.getSecondCard();
+            if (card.getNumber().equals(fromCardNumber)) {
+                fromCard = card;
+                break;
+            }
         }
+        if (fromCard == null) throw new RuntimeException("Неизвестная карта отправителя: " + fromCardNumber);
 
-        DataHelper.CardInfo toCard = (toCardIndex == 1) ? firstCard : secondCard;
-
-        TransferPage transferPage = dashboard.selectCardToTopUp(toCard);
-        dashboard = transferPage.validTransfer(fromCard, amount);
+        TransferPage transferPage = dashboard.selectCardToTopUpByIndex(toCardIndex);
+        transferPage.validTransfer(fromCard, amount);
     }
 
     @Тогда("баланс его {int} карты из списка на главной странице должен стать {int} рублей")
     public void verifyCardBalance(int cardIndex, int expectedBalance) {
-        DataHelper.CardInfo card = (cardIndex == 1) ? firstCard : secondCard;
-        int actualBalance = dashboard.getCardBalance(card);
+        int actualBalance = dashboard.getCardBalanceByIndex(cardIndex);
         assertEquals(expectedBalance, actualBalance);
     }
 }
